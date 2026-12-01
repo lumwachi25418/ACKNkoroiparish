@@ -1,24 +1,48 @@
 import React from "react";
 import { useState, useEffect } from "react";
 import churchphoto from "../Images/churchphoto.jpeg";
-import mu from "../Images/mu.jpeg";
 import img1 from '../Images/choir1.jpeg'; 
 import img2 from '../Images/choir2.jpeg'; 
 import img3 from '../Images/choir3.jpeg';
 import img4 from '../Images/congregation.jpeg';
+import { apiRequest, getAssetUrl } from "../lib/api";
 
+const fallbackGalleryImages = [
+  { src: img1, alt: "Choir singing during worship" },
+  { src: img2, alt: "Parish choir" },
+  { src: img3, alt: "Choir members" },
+  { src: img4, alt: "Parish congregation" },
+];
 
 function Hero() {
-  const galleryImages = [img1, img2, img3, img4]; // Array of gallery images
+  const [galleryImages, setGalleryImages] = useState(fallbackGalleryImages);
   const [currentImage, setCurrentImage] = useState(0);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentImage((prevImage) => (prevImage + 1) % galleryImages.length);
-    }, 3000); // Change image every 3 seconds
-
-    return () => clearInterval(interval); // Cleanup on unmount
+    let active = true;
+    apiRequest("/gallery")
+      .then((images) => {
+        if (active && images.length > 0) {
+          setGalleryImages(images.map((image) => ({
+            src: getAssetUrl(image.image_url),
+            alt: image.alt_text,
+          })));
+          setCurrentImage(0);
+        }
+      })
+      .catch((error) => console.error("Could not load the parish gallery:", error));
+    return () => {
+      active = false;
+    };
   }, []);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentImage((previousImage) => (previousImage + 1) % galleryImages.length);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [galleryImages.length]);
   const nextImage = () => {
     setCurrentImage((prevImage) => (prevImage + 1) % galleryImages.length);
   };
@@ -104,7 +128,7 @@ function Hero() {
     </section>
     <section id="services" className="bg-gray-50 py-16">
       <div className="mx-auto max-w-7xl px-6 sm:px-6 lg:px-10">
-        <h2 className="mb-10 text-center text-3xl font-bold text-green-900">
+        <h2 className="mb-10 text-center text-3xl font-bold text-green-800">
           Services
         </h2>
 
@@ -128,18 +152,34 @@ function Hero() {
       </div>
     </section>
       <section className='w-full bg-gray-50 py-16'>
-        <h1 className="flex justify-center ">Gallery</h1>
-    <div id="gallery" className="relative h-[320px] w-full overflow-hidden sm:h-[420px] md:h-[560px] lg:h-[700px]">
-
-  {galleryImages.map((image, index) => (
-    <img
-      key={index}
-      src={image}
-      alt={`Gallery ${index + 1}`}
-      className={`h-full w-full object-cover ${index === currentImage ? 'block' : 'hidden'}`}
-    />
-  ))} 
-  </div>        
+        <h1 className="flex justify-center text-yellow-800 font-bold text-3xl">Gallery</h1>
+        <div id="gallery" className="relative mt-8 h-[320px] w-full overflow-hidden bg-slate-900 sm:h-[420px] md:h-[560px] lg:h-[700px]">
+          {galleryImages.map((image, index) => (
+            <img
+              key={image.src}
+              src={image.src}
+              alt={image.alt}
+              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${index === currentImage ? 'opacity-100' : 'opacity-0'}`}
+              aria-hidden={index !== currentImage}
+            />
+          ))}
+          <button
+            type="button"
+            onClick={prevImage}
+            aria-label="Previous gallery photo"
+            className="absolute left-4 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-2xl text-white transition hover:bg-black/75"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            onClick={nextImage}
+            aria-label="Next gallery photo"
+            className="absolute right-4 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-2xl text-white transition hover:bg-black/75"
+          >
+            ›
+          </button>
+        </div>
 </section>
     
     </>

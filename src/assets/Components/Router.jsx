@@ -8,12 +8,14 @@ import Youth from '../Pages/MInistries/Youth';
 import Mothers from '../Pages/MInistries/Mothers';
 import Kama from '../Pages/MInistries/Kama';  
 import about from '../Pages/About';           
+import Admin from '../Pages/Admin';
 
 function Router () {
     return (
        <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Layout />}>
+           <Route path="/admin" element={<Admin />} />
+           <Route path="/" element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="/events" element={<Events />} />
             <Route path="/contact" element={<Contact />} />

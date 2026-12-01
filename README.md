@@ -1,19 +1,35 @@
-# React + Vite
+# ACK Nkoroi Parish website
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The site uses React/Vite for its public pages, an Express API, and PostgreSQL for events, gallery records, and staff sessions. Event status is calculated from its end date: an event appears under **Upcoming** until it ends, then moves to **Past** automatically. Poster and gallery image files are stored in the API's `uploads/` directory; SQL stores their URLs.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Requirements: Node.js 20.19+ (or 22.12+), npm, and Docker Compose.
 
-## React Compiler
+1. Copy `.env.example` to `.env`. Replace the database password and set a private admin email and password (at least 12 characters). Keep `.env` private.
+2. Start PostgreSQL: `docker compose up -d database`
+3. Install packages: `npm install`
+4. Create or reset the staff account: `npm run admin:create`
+5. In one terminal, start the API: `npm run dev:api`
+6. In another terminal, start the website: `npm run dev`
+7. Open the Vite URL (usually `http://localhost:5173`) and use **Staff sign in** in the footer, or open `/admin`.
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+The API creates the database tables on startup. The admin setup command creates or resets the account specified in `.env`; do not share that file or use the example credentials on a public server.
 
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
+## Managing content
 
-## Expanding the Oxlint configuration
+- At `/admin`, staff can add, edit, or delete events, including their dates, location, description, and poster.
+- Event end dates determine whether an event is listed as upcoming or past. Past events are retained until a staff member deletes them.
+- The Gallery tab adds and removes photos shown by the home-page slideshow. Photos must be JPEG, PNG, or WebP and no larger than 8 MB.
+- When no managed gallery photos are available, the homepage keeps using the photos bundled with the site.
+- The public `/events` page has separate Upcoming and Past views.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Deploy to Render
+
+The included `render.yaml` deploys the built React site and Express API as one same-origin web service, provisions PostgreSQL, and mounts persistent storage for uploaded posters and gallery photos. In Render, create a new Blueprint from this repository and provide a private `ADMIN_EMAIL` and `ADMIN_PASSWORD` when prompted. The configured web plan and persistent disk are paid resources; review Render's current pricing before deploying.
+
+After the first deploy, open the service's Shell and run `npm run admin:create` once to create the staff account. The same command resets that account's password if run again with the same email. Then open the service URL and sign in at `/admin`.
+
+## Other deployment notes
+
+PostgreSQL and uploaded image files both need backups: SQL records contain image paths, not the image data itself. The Render setup serves the frontend and API on the same origin. If you deploy the frontend and API separately elsewhere, configure `FRONTEND_ORIGINS` and set `VITE_API_URL` to the API URL ending in `/api`; use a same-site setup so the secure, HTTP-only staff session cookie works reliably. The included Docker Compose file is for a local PostgreSQL database, not a production hosting setup.

@@ -227,6 +227,9 @@ function Footer() {
             />{" "}
             for the glory of God.
           </p>
+          <Link to="/admin" className="text-xs text-slate-500 transition hover:text-amber-400">
+            Staff sign in
+          </Link>
         </div>
       </div>
     </footer>
